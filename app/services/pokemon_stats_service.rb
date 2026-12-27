@@ -76,7 +76,7 @@ class PokemonStatsService
   end
 
   def fetch_formats(month)
-    cache_key = "pokemon_formats_#{month}"
+    cache_key = "pokemon_formats_v2_#{month}"
     cached_formats = Rails.cache.read(cache_key)
     return cached_formats if cached_formats
 

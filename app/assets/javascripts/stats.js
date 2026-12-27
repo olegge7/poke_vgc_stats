@@ -128,28 +128,42 @@ $(function() {
     const month = $monthSelect.val();
     const format = $formatSelect.val();
     if (!month || !format) return;
-    $.getJSON(`/data?month=${month}&format=${format}`, function(data) {
-      if (data.error) {
-        alert(data.error);
-        return;
-      }
-      globalPokemonData = data.data;
-      cachedChaosData = data.data;
-      cachedMonth = month;
-      cachedFormat = format;
-      
-      // Use pre-calculated usage charts data from backend
-      renderUsageChartsFromBackend(data.usage_charts);
-      renderPokemonListFromBackend(data.pokemon_list);
-      
-      // Show sidebar and clear search
-      $sidebarPanel.show();
-      $pokemonSearch.val('');
-      // Show the usage charts card and expand the collapse
-      $('#usageChartsCardWrapper').show();
-      let collapse = bootstrap.Collapse.getOrCreateInstance($('#usageChartsCollapse')[0]);
-      collapse.show();
-    });
+    $loadDataBtn.prop('disabled', true).addClass('is-loading');
+    $loadDataBtn.find('.button-label').text('Loading');
+    $('#dataStatus').removeClass('error').addClass('loading').html('<span></span>Loading');
+
+    $.getJSON(`/data?month=${encodeURIComponent(month)}&format=${encodeURIComponent(format)}`)
+      .done(function(data) {
+        if (data.error) {
+          $('#dataStatus').removeClass('loading').addClass('error').html('<span></span>Unavailable');
+          $pokemonDetailsError.text(data.error).show();
+          return;
+        }
+        globalPokemonData = data.data;
+        cachedChaosData = data.data;
+        cachedMonth = month;
+        cachedFormat = format;
+
+        renderUsageChartsFromBackend(data.usage_charts);
+        renderPokemonListFromBackend(data.pokemon_list);
+        $('#statsDisplay').hide();
+        $('#contextLabel').text(`${month} · ${format.replace('.json', '')}`);
+        $('#dataStatus').removeClass('loading error').html('<span></span>Loaded');
+        $sidebarPanel.show();
+        $pokemonSearch.val('');
+        $('#usageChartsCardWrapper').show();
+        let collapse = bootstrap.Collapse.getOrCreateInstance($('#usageChartsCollapse')[0]);
+        collapse.show();
+      })
+      .fail(function() {
+        $('#dataStatus').removeClass('loading').addClass('error').html('<span></span>Unavailable');
+        $pokemonDetailsError.text('Failed to load usage data. Please try again.').show();
+      })
+      .always(function() {
+        $loadDataBtn.removeClass('is-loading');
+        $loadDataBtn.find('.button-label').text('Load data');
+        updateLoadButtonState();
+      });
   }
 
   function renderUsageChartsFromBackend(chartsData) {
@@ -280,6 +294,7 @@ $(function() {
   function renderPokemonListFromBackend(pokemonList) {
     $pokemonList.empty();
     allPokemonNames = pokemonList.map(pokemon => pokemon.name);
+    $('#pokemonCount').text(pokemonList.length);
     
     pokemonList.forEach(pokemon => {
       const $li = $('<li>').addClass('list-group-item list-group-item-action d-flex justify-content-between align-items-center');
@@ -292,6 +307,8 @@ $(function() {
       $li.append($nameSpan, $badge);
       $li.css('cursor', 'pointer');
       $li.on('click', function() {
+        $pokemonList.children().removeClass('active');
+        $li.addClass('active');
         fetchAndRenderPokemonDetails(pokemon.name);
       });
       $pokemonList.append($li);

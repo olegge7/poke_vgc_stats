@@ -21,9 +21,7 @@ class SmogonDataService
 
       url = "https://www.smogon.com/stats/#{month}/chaos/"
       doc = Nokogiri::HTML(URI.open(url))
-      formats = doc.css("a").map(&:text)
-                   .select { |f| f.include?("vgc") && f.include?("bo3") && f.end_with?(".json") }
-      formats
+      vgc_json_formats(doc)
     rescue => e
       Rails.logger.error "Failed to fetch formats for #{month}: #{e.message}"
       []
@@ -44,6 +42,11 @@ class SmogonDataService
     rescue => e
       Rails.logger.error "Failed to fetch chaos data for #{month}/#{format}: #{e.message}"
       {}
+    end
+
+    def vgc_json_formats(doc)
+      doc.css("a").map(&:text)
+         .select { |format| format.downcase.include?("vgc") && format.downcase.end_with?(".json") }
     end
   end
 end
