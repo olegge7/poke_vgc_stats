@@ -1,119 +1,134 @@
 <link href="https://cdn.jsdelivr.net/npm/gridjs/dist/theme/mermaid.min.css" rel="stylesheet" />
-<div class="container-fluid mt-4">
-  <h1>Pokémon VGC Stats</h1>
-  <div class="row mb-3">
-    <div class="col-md-3">
-      <label for="monthSelect" class="form-label">Select Month</label>
-      <select id="monthSelect" class="form-select"></select>
+<main class="app-shell">
+  <header class="app-header">
+    <a class="brand" href="/" aria-label="VGC Insights home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm0 4.2a5.8 5.8 0 0 1 5.62 4.4H6.38A5.8 5.8 0 0 1 12 6.2ZM6.38 15.4h11.24A5.8 5.8 0 0 1 12 17.8a5.8 5.8 0 0 1-5.62-2.4Z"/><circle cx="12" cy="12" r="2.2"/></svg>
+      </span>
+      <span><strong>VGC</strong> Insights</span>
+    </a>
+    <span class="header-meta">Competitive usage data</span>
+  </header>
+
+  <section class="control-panel" aria-label="Dataset filters">
+    <div class="control-heading">
+      <div>
+        <p class="eyebrow">Data source</p>
+        <h1>Usage Explorer</h1>
+      </div>
+      <div id="dataStatus" class="status-pill"><span></span>Ready</div>
     </div>
-    <div class="col-md-3">
-      <label for="formatSelect" class="form-label">Select VGC BO3 Format</label>
-      <select id="formatSelect" class="form-select"></select>
+    <div class="filter-grid">
+      <div class="field-group">
+        <label for="monthSelect">Month</label>
+        <select id="monthSelect" class="form-select" aria-label="Select month"></select>
+      </div>
+      <div class="field-group">
+        <label for="formatSelect">VGC BO3 format</label>
+        <select id="formatSelect" class="form-select" aria-label="Select VGC BO3 format"></select>
+      </div>
+      <button id="loadDataBtn" class="load-button" type="button" disabled>
+        <span class="button-label">Load data</span>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg>
+      </button>
     </div>
-    <div class="col-md-3 d-flex align-items-end">
-      <button id="loadDataBtn" class="btn btn-primary w-100" disabled>Load Data</button>
-    </div>
-  </div>
-  <!-- Usage Charts: Full width, hidden by default -->
-  <div class="row">
-    <div class="col-12">
-      <div id="usageChartsCardWrapper" style="display: none;">
-        <div class="card mb-3">
-          <div class="card-header d-flex justify-content-between align-items-center">
-            <span>Usage Charts</span>
-            <button class="btn btn-link p-0" id="usageChartsToggleBtn" type="button" data-bs-toggle="collapse" data-bs-target="#usageChartsCollapse" aria-expanded="true" aria-controls="usageChartsCollapse">
-              <span class="chevron-icon" style="display: inline-block; transition: transform 0.2s;"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-chevron-down" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z"/></svg></span>
-            </button>
-          </div>
-          <div class="collapse" id="usageChartsCollapse">
-            <div class="card-body">
-              <div class="row">
-                <div id="usageChartCol" class="col-md-6">
-                  <canvas id="usageChart" height="100"></canvas>
-                </div>
-                <div class="col-md-6" id="restrictedChartDiv"></div>
-                <div class="col-12 mt-4" id="restrictedPairsChartDiv" style="display:none;">
-                  <canvas id="restrictedPairsChart" height="100"></canvas>
-                </div>
-              </div>
-            </div>
-          </div>
+  </section>
+
+  <section id="usageChartsCardWrapper" class="dashboard-card usage-section" style="display:none;">
+    <button class="section-header" id="usageChartsToggleBtn" type="button" data-bs-toggle="collapse" data-bs-target="#usageChartsCollapse" aria-expanded="true" aria-controls="usageChartsCollapse">
+      <span>
+        <small>Overview</small>
+        <strong id="contextLabel">Usage charts</strong>
+      </span>
+      <span class="chevron-icon" aria-hidden="true">
+        <svg viewBox="0 0 20 20"><path d="m5 7.5 5 5 5-5"/></svg>
+      </span>
+    </button>
+    <div class="collapse show" id="usageChartsCollapse">
+      <div class="usage-grid">
+        <div id="usageChartCol" class="chart-card">
+          <canvas id="usageChart" height="110"></canvas>
+        </div>
+        <div id="restrictedChartDiv" class="chart-card"></div>
+        <div id="restrictedPairsChartDiv" class="chart-card chart-card-wide" style="display:none;">
+          <canvas id="restrictedPairsChart" height="90"></canvas>
         </div>
       </div>
     </div>
-  </div>
-  <div class="row">
-    <!-- Sidebar: Pokemon List/Search -->
-    <div class="col-md-4" style="max-width: 400px; min-width: 300px;">
-      <div id="sidebarPanel" style="display: none;">
-        <h5>All Pokémon</h5>
-        <input id="pokemonSearch" type="search" class="form-control mb-2" placeholder="Search Pokémon...">
-        <ul id="pokemonList" class="list-group mb-3"></ul>
+  </section>
+
+  <section class="explorer-layout">
+    <aside id="sidebarPanel" class="pokemon-sidebar" style="display:none;">
+      <div class="sidebar-heading">
+        <div>
+          <small>Roster</small>
+          <h2>Pokémon</h2>
+        </div>
+        <span id="pokemonCount" class="count-pill">0</span>
       </div>
-    </div>
-    <!-- Main Content -->
-    <div class="col-md-8">
+      <label class="search-field" for="pokemonSearch">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="m13 13 4 4"/></svg>
+        <input id="pokemonSearch" type="search" placeholder="Search Pokémon…" autocomplete="off">
+      </label>
+      <ul id="pokemonList" class="pokemon-list"></ul>
+    </aside>
+
+    <div class="detail-column">
       <div id="pokemonDetailsMessage">
-        <div id="pokemonDetailsLoading" class="text-center my-4" style="display:none;">
-          <div class="spinner-border" role="status"><span class="visually-hidden">Loading...</span></div>
+        <div id="pokemonDetailsLoading" class="detail-state" style="display:none;">
+          <div class="loading-orb" aria-hidden="true"></div>
+          <p>Loading Pokémon details</p>
         </div>
-        <div id="pokemonDetailsError" class="my-4 alert alert-danger" style="display:none;"></div>
+        <div id="pokemonDetailsError" class="detail-state detail-error" style="display:none;"></div>
       </div>
-      <div id="pokemonDetailsPanel" class="mb-4" style="display:none;">
-        <h3 id="pokemonDetailsName"></h3>
-        <ul class="nav nav-tabs" id="pokeTabs" role="tablist">
+
+      <div id="pokemonDetailsPanel" class="detail-panel" style="display:none;">
+        <div class="detail-heading">
+          <div>
+            <small>Selected Pokémon</small>
+            <h2 id="pokemonDetailsName"></h2>
+          </div>
+        </div>
+        <ul class="nav nav-tabs detail-tabs" id="pokeTabs" role="tablist">
           <li class="nav-item" role="presentation">
             <button class="nav-link active" id="overview-tab" data-bs-toggle="tab" data-bs-target="#overview" type="button" role="tab">Overview</button>
           </li>
           <li class="nav-item" role="presentation">
-            <button class="nav-link" id="statdist-tab" data-bs-toggle="tab" data-bs-target="#statdist" type="button" role="tab">Stat Distributions</button>
+            <button class="nav-link" id="statdist-tab" data-bs-toggle="tab" data-bs-target="#statdist" type="button" role="tab">Stat distributions</button>
           </li>
         </ul>
         <div class="tab-content" id="pokeTabsContent">
           <div class="tab-pane fade show active" id="overview" role="tabpanel">
-            <h5 class="mt-3">Items</h5>
-            <div id="items-grid"></div>
-            <h5 class="mt-3">Moves</h5>
-            <div id="moves-grid"></div>
-            <h5 class="mt-3">Abilities</h5>
-            <div id="abilities-grid"></div>
-            <h5 class="mt-3">Natures</h5>
-            <div id="natures-grid"></div>
+            <div class="data-grid-layout">
+              <section class="data-card"><h5>Items</h5><div id="items-grid"></div></section>
+              <section class="data-card"><h5>Moves</h5><div id="moves-grid"></div></section>
+              <section class="data-card"><h5>Abilities</h5><div id="abilities-grid"></div></section>
+              <section class="data-card data-card-wide"><h5>Natures</h5><div id="natures-grid"></div></section>
+            </div>
           </div>
           <div class="tab-pane fade" id="statdist" role="tabpanel">
-            <div id="hp-chart-container" class="mt-3">
-              <h5>HP Distribution</h5>
-              <canvas id="hpChart" height="80"></canvas>
-            </div>
-            <div id="attack-chart-container" class="mt-3">
-              <h5>Attack Distribution</h5>
-              <canvas id="attackChart" height="80"></canvas>
-            </div>
-            <div id="defense-chart-container" class="mt-3">
-              <h5>Defense Distribution</h5>
-              <canvas id="defenseChart" height="80"></canvas>
-            </div>
-            <div id="spatk-chart-container" class="mt-3">
-              <h5>Special Attack Distribution</h5>
-              <canvas id="spatkChart" height="80"></canvas>
-            </div>
-            <div id="spdef-chart-container" class="mt-3">
-              <h5>Special Defense Distribution</h5>
-              <canvas id="spdefChart" height="80"></canvas>
-            </div>
-            <div id="speed-chart-container" class="mt-3">
-              <h5>Speed Distribution</h5>
-              <canvas id="speedChart" height="80"></canvas>
+            <div class="stats-grid">
+              <div id="hp-chart-container" class="stat-chart-card"><h5>HP</h5><canvas id="hpChart" height="100"></canvas></div>
+              <div id="attack-chart-container" class="stat-chart-card"><h5>Attack</h5><canvas id="attackChart" height="100"></canvas></div>
+              <div id="defense-chart-container" class="stat-chart-card"><h5>Defense</h5><canvas id="defenseChart" height="100"></canvas></div>
+              <div id="spatk-chart-container" class="stat-chart-card"><h5>Special Attack</h5><canvas id="spatkChart" height="100"></canvas></div>
+              <div id="spdef-chart-container" class="stat-chart-card"><h5>Special Defense</h5><canvas id="spdefChart" height="100"></canvas></div>
+              <div id="speed-chart-container" class="stat-chart-card"><h5>Speed</h5><canvas id="speedChart" height="100"></canvas></div>
             </div>
           </div>
         </div>
       </div>
-      <div id="statsDisplay" class="mt-4">
-        <!-- Additional stats and charts will be rendered here -->
+
+      <div id="statsDisplay" class="empty-state">
+        <div class="empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 19V9m5 10V5m6 14v-7m5 7V3"/></svg>
+        </div>
+        <h2>Select a data set</h2>
+        <p>Choose a month and format, then load the latest VGC usage statistics.</p>
       </div>
     </div>
-  </div>
-</div>
+  </section>
+</main>
 
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gridjs/dist/gridjs.umd.js"></script>
@@ -203,9 +218,14 @@
       const month = $monthSelect.val();
       const format = $formatSelect.val();
       if (!month || !format) return;
-      $.getJSON(`/data?month=${month}&format=${format}`, function(data) {
+      $loadDataBtn.prop('disabled', true).addClass('is-loading');
+      $loadDataBtn.find('.button-label').text('Loading');
+      $('#dataStatus').removeClass('error').addClass('loading').html('<span></span>Loading');
+      $.getJSON(`/data?month=${month}&format=${format}`)
+        .done(function(data) {
         if (data.error) {
-          alert(data.error);
+          $('#dataStatus').removeClass('loading').addClass('error').html('<span></span>Unavailable');
+          $pokemonDetailsError.text(data.error).show();
           return;
         }
         globalPokemonData = data.data;
@@ -214,6 +234,9 @@
         cachedFormat = format;
         renderUsageCharts(globalPokemonData);
         renderPokemonList(globalPokemonData);
+        $('#statsDisplay').hide();
+        $('#contextLabel').text(`${month} · ${format.replace('.json', '')}`);
+        $('#dataStatus').removeClass('loading error').html('<span></span>Loaded');
         // Show sidebar and clear search
         $sidebarPanel.show();
         $pokemonSearch.val('');
@@ -221,7 +244,16 @@
         $('#usageChartsCardWrapper').show();
         let collapse = bootstrap.Collapse.getOrCreateInstance($('#usageChartsCollapse')[0]);
         collapse.show();
-      });
+        })
+        .fail(function() {
+          $('#dataStatus').removeClass('loading').addClass('error').html('<span></span>Unavailable');
+          $pokemonDetailsError.text('Failed to load usage data. Please try again.').show();
+        })
+        .always(function() {
+          $loadDataBtn.removeClass('is-loading');
+          $loadDataBtn.find('.button-label').text('Load data');
+          updateLoadButtonState();
+        });
     }
 
     function renderUsageCharts(pokemonData) {
@@ -379,6 +411,7 @@
         .filter(([_, val]) => typeof val.usage === 'number')
         .sort((a, b) => b[1].usage - a[1].usage);
       allPokemonNames = entries.map(([name]) => name);
+      $('#pokemonCount').text(entries.length);
       entries.forEach(([name, val]) => {
         const isRestricted = restrictedList.includes(name);
         const $li = $('<li>').addClass('list-group-item list-group-item-action d-flex justify-content-between align-items-center');
@@ -391,6 +424,8 @@
         $li.append($nameSpan, $badge);
         $li.css('cursor', 'pointer');
         $li.on('click', function() {
+          $pokemonList.children().removeClass('active');
+          $li.addClass('active');
           fetchAndRenderPokemonDetails(name);
         });
         $pokemonList.append($li);
